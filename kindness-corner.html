@@ -209,6 +209,7 @@ section.band.first{padding-top:clamp(24px,3vw,40px)}
   .wpc .stampit{width:90px;height:90px;font-size:.8rem;top:10px;right:10px}
 }
 @media (prefers-reduced-motion:reduce){.wpc.sending{animation:none;opacity:.4}.wpc.sending .stampit{animation:none;opacity:1;transform:rotate(-14deg)}}
+.wwhy{font-size:.85rem;color:var(--soft);margin:-4px auto 12px;max-width:520px;text-align:center}
 </style>
 <section class="band first wpc-sec" id="write">
   <div class="wrap">
@@ -229,7 +230,7 @@ section.band.first{padding-top:clamp(24px,3vw,40px)}
     <p class="hint2">Every Kindness Kit carries a handwritten postcard. Yours can spread kindness too.</p>
     <div class="done" id="wdone" aria-live="polite">
       <svg class="env2" viewBox="0 0 160 120" aria-hidden="true"><path d="M8 18h144v92H8z" fill="#f7b8c6" stroke="#a8695f" stroke-width="5" stroke-linejoin="round"/><path d="M8 18l72 54 72-54" fill="#fde6ec" stroke="#a8695f" stroke-width="5" stroke-linejoin="round"/><path d="M80 66c-12-9-17-15-15-21 2-5 9-6 15 0 6-6 13-5 15 0 2 6-3 12-15 21z" fill="#f2708f" stroke="#a8695f" stroke-width="3"/><path d="M8 110h144" stroke="#a8695f" stroke-width="5"/><g stroke="#ffc94d" stroke-width="5" stroke-linecap="round"><path d="M150 8l8-6M156 22h4M140 4l2-4"/></g></svg>
-      <p id="wDoneMsg">Your kindness is on its way!</p>
+      <p id="wDoneMsg">Your kindness is on its way!</p><p id="wWhy" class="wwhy" hidden></p>
       <span class="count"><b>100+</b><span>kind postcards written<br><small id="pcMine2"></small></span></span>
       <div class="btns" style="justify-content:center"><button class="btn white" type="button" id="wAgain">Write another</button><button class="btn yellow" type="button" id="wMail" hidden>Email it to LYNAE: Heart &amp; Hardware instead</button></div>
     </div>
@@ -281,12 +282,13 @@ section.band.first{padding-top:clamp(24px,3vw,40px)}
       wpc.classList.remove("back"); wpc.classList.add("sending");
       mine++; try { localStorage.setItem("lynae-pc", mine); } catch (e) {}
       const btn = document.querySelector("#wbar .btn"); btn.disabled = true;
-      const send = document.getElementById("wHp").value ? Promise.resolve(true) :
+      const send = document.getElementById("wHp").value ? Promise.resolve({ ok: true, why: "" }) :
         fetch("https://formsubmit.co/ajax/lynaenonprofit@gmail.com", { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
           body: JSON.stringify({ _subject: "New kindness postcard ✉", _template: "box", _captcha: "false", To: last.to || "anyone who needs it", Message: last.msg, From: last.from || "a friend" }) })
-        .then(r => r.ok).catch(() => false);
+        .then(r => r.json().then(j => ({ ok: r.ok && String(j.success) === "true", why: j.message || ("HTTP " + r.status) }), () => ({ ok: r.ok, why: "HTTP " + r.status })))
+        .catch(() => ({ ok: false, why: location.protocol === "file:" ? "This page was opened as a file on your computer. Open it from the live website instead." : "Could not reach the form service (it may be blocked on this network or browser)." }));
       const wait = new Promise(r => setTimeout(r, still ? 0 : 1600));
-      Promise.all([send, wait]).then(([ok]) => {
+      Promise.all([send, wait]).then(([res]) => { const ok = res.ok; const why = document.getElementById("wWhy"); if (why) { why.textContent = ok ? "" : "Reason: " + res.why; why.hidden = ok; }
         btn.disabled = false; showCount();
         document.getElementById("wDoneMsg").textContent = ok ? "Your kindness is on its way!" : "Hmm, it didn't go through. Tap below to email it to us instead";
         document.getElementById("wMail").hidden = ok;

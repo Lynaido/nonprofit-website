@@ -681,10 +681,10 @@ c.addEventListener("click",function(){show(c.classList.contains("back")?"front":
       const tip = document.getElementById("revStatus");
       tip.textContent = "Sending…"; tip.className = "revstatus";
       fetch("https://formsubmit.co/ajax/lynaenonprofit@gmail.com", { method: "POST", headers: { "Accept": "application/json" }, body: fd })
-        .then(r => r.ok).catch(() => false).then(ok => {
+        .then(r => r.json().then(j => ({ ok: r.ok && String(j.success) === "true", why: j.message || ("HTTP " + r.status) }), () => ({ ok: r.ok, why: "HTTP " + r.status }))).catch(() => ({ ok: false, why: location.protocol === "file:" ? "This page was opened as a file. Open it from the live website instead." : "Could not reach the form service." })).then(res => { const ok = res.ok;
           btn.disabled = false;
           if (ok) { tip.textContent = "Thank you! Your review is on its way to us"; tip.className = "revstatus ok"; form.reset(); rating = 0; paint(); hasPic = false; document.getElementById("picLabel").textContent = "Add a photo"; }
-          else { tip.innerHTML = 'It didn\'t go through. <button type="button" class="linkbtn" id="revMail">Email it to us instead</button>'; tip.className = "revstatus bad"; document.getElementById("revMail").onclick = () => { if (hasPic) picTip.style.display = "block"; mailIt(); }; }
+          else { tip.innerHTML = 'It didn\'t go through (' + String(res.why).replace(/</g, '&lt;') + '). <button type="button" class="linkbtn" id="revMail">Email it to us instead</button>'; tip.className = "revstatus bad"; document.getElementById("revMail").onclick = () => { if (hasPic) picTip.style.display = "block"; mailIt(); }; }
         });
     });
     }
